@@ -1,0 +1,7 @@
+data/*.csv
+.Rhistory
+.RData
+.Rproj.user/
+*.gif
+*_cache/
+*_files/

@@ -1,0 +1,728 @@
+---
+title: "행복 지수에 대한 분석"
+author: "금강산"
+date: '2020. 12. 24 '
+output: 
+  html_document:
+    df_print: paged
+  html_notebook: default
+  pdf_document: default
+---
+**<주의>: 애니메이션이 포함된 그래프를 그릴 때 시간이 조금 소요될 수 있음**
+
+이 문서는 시각화와 문서화를 통한 탐색적 데이터 분석을 목표로 한다.
+
+이 문서에서 데이터를 숫자와 문자로 있는 그대로 보는 것이 아니라 해당 정보들이 주는 메시지를 데이터 분석 및 시각화를 통해 찾는 연습을 진행할 것이다.
+이 문서의 주제는 **국가 및 지역별 행복 지수의 분포와 행복지수에 영향을 주거나 영향을 받을 수 있는 다양한 요소들과 행복지수와의 관계에 대한 분석**이다.
+
+```{r}
+
+library(ggplot2)
+```
+
+우리는 [World Happiness Report up to 2020](https://www.kaggle.com/mathurinache/world-happiness-report) 에서 얻은  *Bliss scored agreeing to financial, social, etc.*  를 사용할 것이다. 
+
+해당 사이트에서 받을 수 있는 자료 중 2018, 2019년과 2020년에 대한 자료를 이용할 계획이다.
+
+해당 데이터를 선정한 동기는 행복 지수와 관련된 데이터를 분석하여 국가별, 지역별 사람들은 어느정도로 행복한지에 대한 궁금증을 해결하고
+어떤 특징을 가진 사람들이 행복한지에 대해 알아보고 싶었기 때문이다.
+
+```{r}
+mydata<-read.csv(file="data/2020.csv",header=T)
+```
+
+우선 2020년의 dataset을 먼저 불러와서 2020년 자료의 간단한 dataset의 특성을 알아보자.
+```{r}
+str(mydata)
+```
+
+
+이 dataset은 각 나라별 행복 지수와 행복지수에 영향을 줄 수 있는 요인들, 각 나라가 어떤 지역에 속해있는지와 관련된 정보를 제공한다. 
+
+```{r}
+nrow(mydata)
+```
+총 153개국에 대한 정보를 제공하며
+```{r}
+ncol(mydata)
+```
+각 나라에 대해 20개의 정보를 담고 있음을 알 수 있다.
+
+2019년, 2018년의 자료는 국가의 수나 정보의 개수에 있어 약간의 차이가 있지만, 총 3개년치의 자료를 이용해 &nbsp; <u>*최소 10개 이상의*</u> &nbsp; 다른 형태로 된 그래프를 R Notebook과 ggplot2 package에서 제공하는 기능을 이용하여 그려보고 이를 통해 알 수 있는 사실을 서술해보고자 한다.
+
+우선 분석 시작 전 간단한 설정 후 분석을 시작하겠다.
+
+```{r}
+options(scipen=999)
+library(dplyr)
+```
+
+
+#### **<첫번째 분석>**
+```{r}
+top10_data<-mydata %>% head(sort(mydata$Ladder.score),n=10)
+top10_name<-c(top10_data$Country.name)
+bottom10_data<-mydata %>% tail(sort(mydata$Ladder.score),n=10)
+bottom10_name<-c(bottom10_data$Country.name)
+topandbottom10_data<-rbind(top10_data,bottom10_data)
+g1<- ggplot(topandbottom10_data, space= 1.5, aes(x=reorder(Country.name,Ladder.score), y=Ladder.score)) + xlab('Country name')+ 
+  ylab('Ladder score')+ geom_col(fill='lightblue') +ggtitle('Ladder scores of top 10 and bottom 10 coutnries') + coord_flip()
+
+plot(g1)
+```
+
+2020년 자료에 대한 구체적인 분석을 먼저 시작하였다.
+해당 데이터가 대체적으로 어떠한 분포를 보이고 있는지를 파악할 필요가 있기에, 행복 점수인 Ladder score을 기준으로 상위 10개의 나라와
+하위 10개의 나라에 대한 데이터를 추출하여 막대 그래프로 분포를 나타내었다.
+핀란드,덴마크,스위스와 같은 나라들이 7점 이상으로 높은 지수를 나타냈으며 짐바브웨, 남수단, 아프가니스탄이 3점 혹은 그 이하의 낮은 지수를 나타낸 것을 확인할 수 있다.
+
+#### **<두번째 분석>**  
+```{r}
+regional_summary<-mydata %>% group_by(Regional.indicator) %>% summarise(Score_mean=mean(Ladder.score))
+g2<- ggplot(regional_summary, aes(x=reorder(Regional.indicator,Score_mean), y=Score_mean))  + xlab('Region') + 
+  geom_point(colour='blue',shape=1, size=3) + coord_flip()
+plot(g2)
+```
+
+상위 10개, 하위 10개 국의 이름들을 보니 특정 대륙의 특정 위치에 속해있는 국가들이 같은 경향성을 보이는 경우가 많다는 사실이 짐작 되었다.
+따라서 이 정보를 확인해보기 위해 이번에는 전체 데이터에서 Regional indicator에 따른 Ladder score의 평균 값을 구해 보았다.
+점 그래프를 통해 확인한 결과 America and ANZ가 유일하게 평균 점수가 7점을 넘는 지수를 나타냈고 Sub-Sarahan Africa가 가장 낮은 지수를 나타냈음을 확인하였다.
+
+
+#### **<세번째 분석>**
+
+막대 그래프를 이용하여 상위 10개국에 대한 점수들을 표현하였을 때 앞쪽에 있던 국가들은 Finland, Denmark, Switzerland, Iceland와 같은 서유럽 국가들이 많이 있었으나 평균 점수를 점 그래프로 나타내니 Amercia and ANZ가 가장 높은 평균 점수를 나타내었다. 왜 이런 결과가 나왔는지 알아보기
+위하여 우선 Western Europe과 North America and ANZ에 대한 정보를 추출하여 하나의 데이터로 만들었다.
+
+
+```{r}
+Western_Europe_data<-mydata[mydata$Regional.indicator=='Western Europe',]
+North_America_and_ANZ_data<-mydata[mydata$Regional.indicator=='North America and ANZ',]
+Two_region_data<-rbind(Western_Europe_data,North_America_and_ANZ_data)
+Two_region_mean<-Two_region_data %>% group_by(Regional.indicator) %>% summarise(Score_mean=mean(Ladder.score))
+```
+
+이후 Western Europe과 North Amercia and ANZ 두 그룹의 행복 지수 분포가 어떻게 나타나는지를 히스토그램에서의 밀도 함수를 통해
+표기, 평균 선을 표시해보았다.
+
+```{r}
+g3<- ggplot(Two_region_data, aes(x=Ladder.score, fill=Regional.indicator, color=Regional.indicator))+ 
+  geom_histogram(aes(y=..density..), alpha=0.5, position= 'identity') + xlab('Ladder score') +
+  theme_minimal() +geom_density(alpha=0.3) + geom_vline(data=Two_region_mean, aes(xintercept=Score_mean, color=Regional.indicator),linetype ='dashed',size=1) +
+  theme(legend.position = 'top') + ggtitle('Distribution of Western Europe and North Amercia and ANZ')
+
+plot(g3)
+```
+
+
+그 결과 더 높은 행복 지수를 가진 나라가 서유럽에 분포하는 것은 맞았으나 상대적으로 낮은 점수를 가진 국가 또한 서유럽에 더 많이 존재했기에
+결과적으로 평균을 계산했을 때는 North America and ANZ가 더 높은 평균을 가짐을 확인할 수 있었다.
+
+#### **<네번째 분석>** 
+```{r}
+theme_set(theme_bw())
+g4<- ggplot(mydata, aes(Regional.indicator, Ladder.score)) + labs(subtitle='Distribution of Ladder score for all regions', title='Bubble chart')
+g4 + geom_jitter(aes(col=Regional.indicator)) + xlab('Region')+ ylab('Ladder score') + coord_flip()
+```
+
+앞에서 상위 10개국, 하위 10개국에 대한 비교를 해보았으므로 이제 전 국가로 범위를 확장하여 bubble chart의 형태로 각 지역별 행복 지수의 분포를 나타내 보았다. Western Europe과 North America and ANZ의 경우 세번째 분석에서 확인한 것과 같은 결과를 보임을 알 수 있고 Sub-Saharan Africa가 육안으로 보아도 전체적으로 낮은 행복 지수를 가진 국가들이 많이 포함되어 있다는 사실을 파악할 수 있다.
+
+```{r}
+hist(mydata$Ladder.score, freq=FALSE, xlab= 'Ladder score', main= 'Distribution of Ladder score(2020)')
+lines(density(mydata$Ladder.score))
+```
+
+또한 전 세계적인 관점에서 보았을 때 행복 지수는 어느 정도 수준인지 알아보기 위하여
+밀도 함수 형태로 히스토그램을 이용해 Distribution of Ladder score을 파악한 결과 6점 초반의 행복 지수가 가장 많이 기록되었고 전체적인 범위로는  4점 후반~6점 초반까지의 행복 지수가 가장 높은 밀도로 분포함을 확인할 수 있었다.
+
+#### **<다섯번째 분석>**  
+```{r}
+par(mfrow=c(2,1))
+plot(mydata$Ladder.score,mydata$Logged.GDP.per.capita, xlab='Ladder score', ylab='Logged GDP per capita', type='l',col=2)
+plot(mydata$Ladder.score,mydata$Social.support,xlab='Ladder score', ylab='Social support', type='l',col=3)
+
+par(mfrow=c(2,1))
+plot(mydata$Ladder.score,mydata$Healthy.life.expectancy, xlab='Ladder score', ylab='Healthy life expectancy', type='l',col=4)
+plot(mydata$Ladder.score,mydata$Freedom.to.make.life.choices, xlab='Ladder score', ylab='Freedom to make life choices', type='l',col=6)
+```
+
+plot 기능을 이용해 행복지수와 Logged GDP per capita, Social support, Healthy life expectancy,Freedom to make life choices 네 가지 요소의 관계를 각각 그래프로 나타내 보았다. 전체적으로 Ladder score가 증가함에 따라 해당 요소들의 값도 증가하는 모습을 보이는 것을 통해 네가지 요소 모두 행복지수와 비례 관계를 가지는 요소임을 알 수 있다.
+
+
+#### **<여섯번째 분석>**  
+
+지금까지 알아본 요소들은 국가 전체적인 관점에서 국가가 관여할 수 있는 부분들에 대한 분석이었다.
+이제 국민들의 역할이 중요한 **관대함**과 부패에 대한 인식( **부패 인식 지수** )에 대해 분석해보겠다.
+
+첫번째 분석에서 가공했던 상위 10개국, 하위 10개국에 대한 데이터를 다시 이용하였다. 상위 10개국, 하위 10개국에 대해 행복 지수 별로 Generosity와 Perceptions of corruption이 어떻게 분포하는지를 각각 점과 선이 모두 표시된 그래프(both)로 나타내었다.
+
+```{r}
+par(mar = c(5, 4, 4, 6) + 0.1)
+plot(top10_data$Ladder.score, top10_data$Generosity, xlab='Ladder score', type='b',col='black', ann=F, yaxt='n')
+axis(side=2, )
+mtext("Generosity", side=2, line= 2.5)
+par(new=TRUE)
+plot(top10_data$Ladder.score, top10_data$Perceptions.of.corruption, xlab='Ladder score', type='b',col='red', ann=F, axes=F,lty=3, pch=2)
+axis(side = 1, xlim=c(7.3,7.8))
+mtext("Ladder score", side=1, line = 2)
+axis(side=4, col= 'red', col.axis= 'red')
+mtext("Perceptions of corruption", side=4, col='red', line= 2.5)
+title(main='Generosity & Perceptions of corruption for top 10 coutnries')
+legend('topright', legend=c('Generosity','Perceptions of corruption'), text.col = c("black", "red"), pch = c(1,2),col=c("black","red"))
+```
+
+먼저 상위 10개국의 경우 -0.05~0.25 사이의 Generosity를 나타내었고 0.2~0.7사이의 Perception of corruption을 나타냄을 확인할 수 있었다.
+행복지수가 높을수록 관대함도 클 것이라는 예상과는 달리 오히려 행복 지수가 7.5와 7.6 사이의 값을 지닐 때 관대함이 가장 컸고 행복지수가 가장 높은 7.8의 경우 관대함이 - 값을 나타내면서 행복지수가 7.3이하인 경우보다도 작은 관대함을 지니는 것을 볼 수 있었다.
+
+또한 부패 인식 지수에 대해서도 비슷한 경향성을 지님을 알 수 있었다. 행복 지수가 7.5와 7.6 사이의 값을 지닐 때 부패 인식 지수가 가장 컸고
+행복 지수가 상대적으로 더 높은 7.6과 7.7 사이에서 가장 낮은 부패 인식 지수를 나타냄을 알 수 있었다.
+
+
+```{r}
+par(mar = c(5, 4, 4, 6) + 0.1)
+plot(bottom10_data$Ladder.score, bottom10_data$Generosity, xlab='Ladder score', type='b', col='black', ann=F, yaxt='n')
+axis(side=2, )
+mtext("Generosity", side=2, line= 2.5)
+par(new=TRUE)
+plot(bottom10_data$Ladder.score, bottom10_data$Perceptions.of.corruption, xlab='Ladder score', type='b',col='blue', ann=F, axes=F, lty=3, pch=2)
+axis(side = 1, xlim=c(2.6,3.6))
+mtext("Ladder score", side=1, line = 2)
+axis(side=4, col= 'blue', col.axis= 'blue')
+mtext("Perceptions of corruption", side=4, col='blue', line= 2.5)
+title(main='Generosity & Perceptions of corruption for bottom 10 coutnries')
+legend('bottomleft', legend=c('Generosity','Perceptions of corruption'), text.col = c("black", "blue"), pch = c(1,2), col=c("black","blue"))
+```
+
+다음으로 하위 10개국의 경우 -0.25~0.05 사이의 Generosity를 나타내었고 0.2~0.8 사이의 Perception of corruption을 나타냄을 확인할 수 있었다.
+상위 10개국에 비해 상대적으로 낮은 Generosity를 나타내었으나 Perception of corruption의 경우는 그 범위에 있어 큰 차이를 보이지 않았다.
+
+행복지수가 낮을수록 관대함도 작을 것이라는 예상과는 달리 오히려 행복 지수가 3.4와 3.6 사이의 값을 지닐 때 관대함이 가장 작았다.
+여기서 한 가지 특이한 점은, 행복지수 3.4~ 3.6의 구간에서 Generosity의 최댓값과 최솟값이 모두 존재하며 그 분포가 연속적이라는 점이다.
+즉 최댓값을 가졌다가 다음에 나타나는 점은 바로 최솟값을 가진다는 점이 인상적이다.
+
+또한 부패 인식 지수에 대해서도 비슷한 경향성을 지님을 알 수 있었다. 행복 지수가 가장 낮은 값인 2.6을 나타낼 때 부패 인식 지수가 가장 컸고
+행복 지수가 상대적으로 더 높은 3.2~ 3.4 사이에서 가장 낮은 부패 인식 지수를 나타냄을 알 수 있었다. 여기서도 마찬가지로  3.2~ 3.4 사이에 최소값을 나타낸 후 3.4~3.6으로 넘어가는 구간에서 급격하게 부패 인식 지수가 상승한 것을 확인할 수 있었다.
+
+#### **<일곱번째 분석>**  
+
+지금까지 2020년의 자료들에 대해 국가들의 특성, 지역별 특성과 전 세계적인 관점에서 행복지수의 분포가 어떻게 되는지에 대해 분석해보았다.
+또한 1인당 GDP, Social support, Healthy life, Freedom to make life choices, Generosity, Perceptions of corruption 이라는 요소가
+행복지수와 어떤 관계에 있는지도 분석해보았다.
+
+앞서 분석한 특성들이 2020년에만 발휘되었던 것인지 아니면 다른 해에도 발휘되었던 것인지를 비교해보기 위해 2018년과 2019년의 자료를 가져왔다.
+
+다만 2018,2019년의 경우 2020년의 자료와 비교해 Healthy life expectancy의 숫자 기준이 다른 것이나 2019년 자료에는 있는 국가가 2020년 자료에는 없는 것과 같은 차이점들이 있기에 이러한 차이점은 배제하고 비교하기 쉬운 부분들을 이용해 분석하였다.
+
+```{r}
+tmp_region<- mydata[,1:2]
+mydata2<-read.csv(file="data/2019.csv",header=T)
+mydata2<-mydata2[,-1]
+mydata2<- rename(mydata2, Country.name= Country.or.region, Ladder.score= Score)
+```
+tmp_region을 이용해 국가명과 지역에 대한 정보만 가져온 후 GDP를 제외하고(기준값이나 로그 적용 여부가 다르다) 나머지 변수명들을 mydata의 변수명처럼 만들었다. 
+```{r}
+mydata2$Check<-ifelse(mydata2$Country.name %in% mydata$Country.name, 'yes','no')
+mydata2<-mydata2 %>% filter(mydata2$Check=='yes')
+mydata2<- rename(mydata2, Regional.indicator= Check)
+for (i in 1:nrow(tmp_region)){
+  for (j in 1:nrow(mydata2)){
+    if (tmp_region[i,1]== mydata2[j,1]){
+      mydata2[j,9]<-tmp_region[i,2]
+    }
+  }
+}
+```
+이후 2020년 자료에 속해있지 않은 국가들은 제거하고 2019년 자료에는 지역에 대한 정보가 포함되어 있지 않으므로 해당 정보를 추가했다.
+
+2018년 자료에 대해서도 동일한 과정을 반복했다.  
+```{r}
+mydata3<-read.csv(file="data/2018.csv",header=T)
+mydata3<-mydata3[,-1]
+mydata3<- rename(mydata3, Country.name= Country.or.region, Ladder.score= Score)
+mydata3$Check<-ifelse(mydata3$Country.name %in% mydata$Country.name, 'yes','no')
+mydata3<-mydata3 %>% filter(mydata3$Check=='yes')
+mydata3<- rename(mydata3, Regional.indicator= Check)
+for (i in 1:nrow(tmp_region)){
+  for (j in 1:nrow(mydata3)){
+    if (tmp_region[i,1]== mydata3[j,1]){
+      mydata3[j,9]<-tmp_region[i,2]
+    }
+  }
+}
+```
+
+기본적인 가공 후, 2019년, 2018년의 전체적인 행복 지수는 어떠한지를 네번째 분석에서 알아본것 처럼 밀도 함수 형태로 히스토그램을 이용해 알아보았다.
+```{r}
+hist(mydata2$Ladder.score, freq=FALSE, xlab= 'Ladder score', main= 'Distribution of Ladder score(2019)')
+lines(density(mydata2$Ladder.score))
+```
+
+2019년의 행복 지수 분포 또한 2020년과 마찬가지로 6점 초반의 행복 지수가 가장 많이 기록되었고 전체적인 범위로는  4점 후반~6점 초반까지의 행복 지수가 가장 높은 밀도로 분포함을 확인할 수 있었다.
+
+```{r}
+hist(mydata3$Ladder.score, freq=FALSE, xlab= 'Ladder score', main= 'Distribution of Ladder score(2018)')
+lines(density(mydata3$Ladder.score))
+```
+
+2018년의 행복 지수 분포를 살펴보면 다른 년도들에 비해 상대적으로 4점 초반대의 기록이 많고, 오히려 6점 초반의 기록이 상대적으로 적었음을 알 수 있다. 가장 많이 기록된 점수도 6점 초반이 아닌 5점 후반이어서 전체적인 점위가 4점 초반~5점 후반 또는 6점 초반 정도라는 점이 인상적이다.
+
+이후 가공한 데이터를 바탕으로 1인당 GDP와 행복 지수 간의 관계를 나타내는 그래프를 그려보았다.
+
+```{r}
+theme_set(theme_bw())
+g5<- ggplot(mydata2, aes(Ladder.score, GDP.per.capita))
+g6<- ggplot(mydata3, aes(Ladder.score, GDP.per.capita))
+
+g5<- g5+ geom_point()+ geom_smooth(method='lm',se=F)+
+  labs(subtitle = 'correlation of Score & GDP', y='GDP per capita',x='Ladder score' 
+       ,title= 'Scatterplot with overlapping points', caption='year: 2019')
+g6<- g6+ geom_point()+ geom_smooth(method='lm',se=F)+
+  labs(subtitle = 'correlation of Score & GDP', y='GDP per capita',x='Ladder score' 
+       ,title= 'Scatterplot with overlapping points', caption='year: 2018')
+```
+두 그래프를 이어 그리기 위해 필요한 library를 불러왔다.
+
+```{r}
+library('gridExtra')
+
+grid.arrange(g5,g6, nrow=1, ncol=2)
+```
+
+그래프를 그려보니 2020년의 자료에서 유추했던 것처럼 1인당 GDP와 행복 지수가 비례 관계에 있음이 확인되었다.
+
+```{r}
+g7<- ggplot(mydata2, aes(Ladder.score, Social.support))
+g8<- ggplot(mydata3, aes(Ladder.score, Social.support))
+
+g7<-g7+ geom_point()+ geom_smooth(method='lm',se=F)+
+  labs(subtitle = 'Correlation of Score & Social support', y='Social support',x='Ladder score' 
+       ,title= 'Scatterplot with overlapping points', caption='year: 2019')
+g8<-g8+ geom_point()+ geom_smooth(method='lm',se=F)+
+  labs(subtitle = 'Correlation of Score & Social support', y='Social support',x='Ladder score' 
+       ,title= 'Scatterplot with overlapping points', caption='year: 2018')
+
+grid.arrange(g7,g8, nrow=1, ncol=2)
+```
+
+이후 행복지수에 영향을 줄 수 있는 또 다른 요소인 사회적 지원과 행복지수의 관계도 그래프로 나타내었다. 역시 2020년에서 유추한 것과 마찬가지로
+비례 관계에 있음이 확인되었다.
+
+```{r}
+g9<- ggplot(mydata2, aes(Ladder.score, Healthy.life.expectancy))
+g10<- ggplot(mydata3, aes(Ladder.score, Healthy.life.expectancy))
+
+g9<-g9+ geom_point()+ geom_smooth(method='lm',se=F)+ 
+  labs(subtitle = 'Correlation of Score & Healthy life expectancy', y='Healthy life expectancy',x='Ladder score' 
+       ,title= 'Scatterplot with overlapping points', caption='year: 2019') + theme(plot.subtitle=element_text(size=10))
+g10<-g10+ geom_point()+ geom_smooth(method='lm',se=F)+
+  labs(subtitle = 'Correlation of Score & Healthy life expectancy', y='Healthy life expectancy',x='Ladder score' 
+       ,title= 'Scatterplot with overlapping points', caption='year: 2018') + theme(plot.subtitle=element_text(size=10))
+
+grid.arrange(g9,g10, nrow=1, ncol=2)
+```
+
+건강한 삶에 대한 기대감과,
+```{r}
+g11<- ggplot(mydata2, aes(Ladder.score, Freedom.to.make.life.choices))
+g12<- ggplot(mydata3, aes(Ladder.score, Freedom.to.make.life.choices))
+
+g11<-g11+ geom_point()+ geom_smooth(method='lm',se=F)+
+  labs(subtitle = 'Correlation of Score & Freedom', y='Freedom to make life choices',x='Ladder score' 
+       ,title= 'Scatterplot with overlapping points', caption='year: 2019')
+g12<-g12+ geom_point()+ geom_smooth(method='lm',se=F)+
+  labs(subtitle = 'Correlation of Score & Freedom', y='Freedom to make life choices',x='Ladder score' 
+       ,title= 'Scatterplot with overlapping points', caption='year: 2018')
+
+grid.arrange(g11,g12, nrow=1, ncol=2)
+```
+
+의사 결정을 할 수 있는 자유와 행복지수의 관계 또한 유추한대로 비례 관계에 있음을 확인할 수 있었다.
+
+#### **<여덟번째 분석>**  
+
+일곱번째 분석에서 행복지수에 영향을 줄 수 있는 네가지 요인과 행복지수와의 관계가 어떻게 되는지를 확인해보았다.
+여덟번째 분석에서는 2019, 2018년의 행복 지수 분포에 대해 알아볼 것이다.
+네번째 분석에서 2020년의 지역별 행복지수 분포가 어떻게 되는지를 bubble chart를 이용하여 확인하였다.
+2019년, 2018년에 대해서도 같은 방식으로 확인해보자.
+```{r}
+theme_set(theme_bw())
+g13<- ggplot(mydata2, aes(Regional.indicator, Ladder.score)) + labs(subtitle='Distribution of Ladder score for all regions', title='Bubble chart(2019)')+
+  geom_jitter(aes(col=Regional.indicator)) + xlab('Region')+ylab('Ladder score') + coord_flip()
+
+plot(g13)
+```
+
+위의 그래프가 2019년의 지역별 행복지수 분포를 나타낸 bubble chart이다.
+
+```{r}
+theme_set(theme_bw())
+g14<- ggplot(mydata3, aes(Regional.indicator, Ladder.score)) + labs(subtitle='Distribution of Ladder score for all regions', title='Bubble chart(2018)')+
+  geom_jitter(aes(col=Regional.indicator)) + xlab('Region')+ylab('Ladder score') + coord_flip()
+
+plot(g14)
+```
+
+위의 그래프가 2018년의 지역별 행복지수 분포를 나타낸 bubble chart이다.
+
+각각의 그래프를 따로 보면 정확한 비교가 힘들 수 있기에, 3개의 그래프를 애니메이션을 이용해 비교할 것이다.
+
+```{r}
+mydata<-mutate(mydata,year='2020')
+mydata2<-mutate(mydata2,year='2019')
+mydata3<-mutate(mydata3,year='2018')
+
+tmp_mydata<-mydata[,-(4:7)]
+tmp_mydata<-tmp_mydata[,-(9:16)]
+tmp_mydata<-tmp_mydata[,-5]
+tmp_mydata<-tmp_mydata[,c(1,3,4,5,6,7,2,8)]
+
+tmp_mydata2<-mydata2[,-3]
+tmp_mydata2<-tmp_mydata2[,-4]
+tmp_mydata3<-mydata3[,-3]
+tmp_mydata3<-tmp_mydata3[,-4]
+tmp_mydata3<-tmp_mydata3%>%filter(!Perceptions.of.corruption=='N/A')
+
+Overall_3years_data<-rbind(tmp_mydata,tmp_mydata2,tmp_mydata3)
+```
+
+우선 분석을 시작하기 전에 각 데이터들을 하나의 dataframe에 모으기 위해 가공 과정을 거쳤다.
+각 데이터에 연도에 대한 자료를 추가한뒤 GDP나 Healthy life expectancy등은 기준값이나 수치가 다르므로 제거 후
+비교가 가능한 column들만 남기고, N/A값이 있는 row를 제외하였다.
+
+```{r}
+for (i in 1: nrow(Overall_3years_data)){
+  if(Overall_3years_data[i,7]=='Central and Eastern Europe'){
+    Overall_3years_data[i,7]='C&E. Europe'
+  }
+  if(Overall_3years_data[i,7]=='Commonwealth of Independent States'){
+    Overall_3years_data[i,7]='Com.wealth I.S.'
+  }
+  if(Overall_3years_data[i,7]=='Latin America and Caribbean'){
+    Overall_3years_data[i,7]='Latin. Am&Cari'
+  }
+  if(Overall_3years_data[i,7]=='Middle East and North Africa'){
+    Overall_3years_data[i,7]='M.E&N. Africa'
+  }
+  if(Overall_3years_data[i,7]=='North America and ANZ'){
+    Overall_3years_data[i,7]='N.Am&ANZ'
+  }
+  if(Overall_3years_data[i,7]=='Sub-Saharan Africa'){
+    Overall_3years_data[i,7]='S.Sah.Africa'
+  }
+}
+```
+
+그래프상에서 표현할 때 편의성을 위해 3개년치에 대한 데이터에서 지역 이름을 약자로 표현하였다.
+지역명이 긴 지역들만 각각
+
+Central and Eastern Europe --> C&E. Europe
+
+Commonwealth of Independent States --> Com.wealth I.S.
+
+Latin America and Caribbean --> Latin.Am&Cari
+
+Middle East and North Africa --> M.E&N. Africa
+
+North America and ANZ --> N.Am&ANZ
+
+Sub-Saharan Africa --> S.Sah.Africa
+
+로 표현하였다.
+```{r}
+
+library(dplyr)
+library(gapminder)
+library(gganimate)
+library(ggplot2)
+library(gifski)
+```
+
+애니메이션을 이용한 bubble chart를 그리기 전 필요한 패키지를 설치하고 필요한 library들을 불러왔다.
+```{r}
+ani<-ggplot(Overall_3years_data, aes(Regional.indicator, Ladder.score, color = Regional.indicator))  + coord_flip() +
+  geom_point(alpha=0.7,show.legend = F) +
+  scale_y_log10() +
+  facet_wrap(~Regional.indicator)+labs(title = 'Year: {frame_time}', x = 'Region', y = 'Score') +
+  transition_time(as.numeric(year)) + ease_aes('linear')
+animate(ani, duration = 10, fps = 20, renderer = gifski_renderer())
+anim_save("output.gif")
+```
+
+**<주의>: 애니메이션이 포함된 그래프를 그릴 때 시간이 조금 소요될 수 있음**
+
+먼저 2018년부터 2020년까지의 자료들을 이용해서 움직이는 bubble chart를 만들어 보았다. 이후 output이라는 이름으로 된 gif 형태로 해당 그래프를 저장하였다. 조금 더 크게 확인하고 싶을때 용이하게 확인할 수 있도록 저장을 하는 코드를 작성했다.
+
+그래프를 그려보니 South Asia의 경우 왼쪽으로 이동하는 국가도 있었으나 전체적인 국가들을 관찰했을 때는 대부분의 지역이 조금씩 오른쪽으로 분포가 이동하는 모습을 확인할 수 있었으며 오른쪽으로 이동한다는 것은 행복 지수가 증가한다는 것을 뜻한다.
+따라서 2018년부터 2020년까지의 지역별 행복 지수 분포는 대체로 증가하는 방향으로 변화가 나타났음을 알 수 있다.
+
+```{r}
+tmp_initial_region<-data.frame(Overall_3years_data$Country.name,Overall_3years_data$Regional.indicator)
+tmp_initial_region<-unique(tmp_initial_region)
+```
+
+앞에서 약자로 표시한 지역명을 변수에 저장하였다.
+
+#### **<추가 분석>**
+
+2018년부터 2020년까지의 3개년치 자료만 이용하였더니 애니메이션상에서 움직임이 그리 크지 않았다.
+따라서 조금 더 효율적인 변화 관측을 이용해 2015년부터 2020년까지의 자료를 이용하였다.
+2015~2017년까지의 자료는 따로 다른 분석들에서 이용하지는 않았지만 가장 처음에 자료를 구했던 site의 dataset 파일에 함께 포함되어 있었기에
+해당 자료들을 이용하였다.
+
+
+```{r}
+mydata2017<-read.csv(file="data/2017.csv",header=T)
+mydata2017<-mydata2017[,-2]
+mydata2017<-mydata2017[,-(3:4)]
+mydata2017<- rename(mydata2017, Country.name= Country, Ladder.score= Happiness.Score)
+mydata2017$Check<-ifelse(mydata2017$Country.name %in% mydata$Country.name, 'yes','no')
+mydata2017<-mydata2017 %>% filter(mydata2017$Check=='yes')
+mydata2017<- rename(mydata2017, Regional.indicator= Check)
+for (i in 1:nrow(tmp_initial_region)){
+  for (j in 1:nrow(mydata2017)){
+    if (tmp_initial_region[i,1]== mydata2017[j,1]){
+      mydata2017[j,10]<-tmp_initial_region[i,2]
+    }
+  }
+}
+mydata2017<-mutate(mydata2017,year=2017)
+```
+
+2017년의 자료를 가져와서 비교를 위한 가공 과정을 거쳤다. 모든 년도의 데이터가 동일한 형태로 정형화되어 있는 것이 아니고
+데이터의 변수명과 포함되어 있는 정보들이 조금씩 다르기에 이러한 가공 과정이 필요했다.
+
+```{r}
+mydata2016<-read.csv(file="data/2016.csv",header=T)
+mydata2016<-mydata2016[,-(2:3)]
+mydata2016<-mydata2016[,-(3:4)]
+mydata2016<- rename(mydata2016, Country.name= Country, Ladder.score= Happiness.Score)
+mydata2016$Check<-ifelse(mydata2016$Country.name %in% mydata$Country.name, 'yes','no')
+mydata2016<-mydata2016 %>% filter(mydata2016$Check=='yes')
+mydata2016<- rename(mydata2016, Regional.indicator= Check)
+for (i in 1:nrow(tmp_initial_region)){
+  for (j in 1:nrow(mydata2016)){
+    if (tmp_initial_region[i,1]== mydata2016[j,1]){
+      mydata2016[j,10]<-tmp_initial_region[i,2]
+    }
+  }
+}
+mydata2016<-mutate(mydata2016,year=2016)
+```
+
+2016년 자료에 대해서도 동일한 과정을 거쳤다. 변수명 변경, 필요 없는 column 제거 후 지역명을 추가하는 작업을 거쳤다. 이때 추가하는 지역명은
+약자로 설정한 지역명을 이용했다.
+
+```{r}
+mydata2015<-read.csv(file="data/2015.csv",header=T)
+mydata2015<-mydata2015[,-(2:3)]
+mydata2015<-mydata2015[,-3]
+mydata2015<- rename(mydata2015, Country.name= Country, Ladder.score= Happiness.Score)
+mydata2015$Check<-ifelse(mydata2015$Country.name %in% mydata$Country.name, 'yes','no')
+mydata2015<-mydata2015 %>% filter(mydata2015$Check=='yes')
+mydata2015<- rename(mydata2015, Regional.indicator= Check)
+for (i in 1:nrow(tmp_initial_region)){
+  for (j in 1:nrow(mydata2015)){
+    if (tmp_initial_region[i,1]== mydata2015[j,1]){
+      mydata2015[j,10]<-tmp_initial_region[i,2]
+    }
+  }
+}
+
+mydata2015<-mutate(mydata2015,year=2015)
+```
+
+2015년의 자료에 대해서도 동일한 과정을 수행하였다.
+```{r}
+recent_3years_score <- data.frame(Overall_3years_data$Country.name, Overall_3years_data$Regional.indicator,Overall_3years_data$Ladder.score, Overall_3years_data$year)
+
+recent_3years_score<- rename(recent_3years_score, Country.name= Overall_3years_data.Country.name, Regional.indicator= Overall_3years_data.Regional.indicator, Ladder.score= Overall_3years_data.Ladder.score, year= Overall_3years_data.year)
+```
+
+이후, 먼저 2020년~2018년까지 3개의 정보들 중 bubble chart를 만드는데 필요한 정보인 국가명, 지역 이름과 연도, 그리고 행복 지수를 하나의 데이터로 묶었다.
+
+```{r}
+year2017_score<-data.frame(mydata2017$Country.name,mydata2017$Regional.indicator, mydata2017$Ladder.score, mydata2017$year)
+year2016_score<-data.frame(mydata2016$Country.name,mydata2016$Regional.indicator,mydata2016$Ladder.score, mydata2016$year)
+year2015_score<-data.frame(mydata2015$Country.name,mydata2015$Regional.indicator, mydata2015$Ladder.score, mydata2015$year)
+
+names(year2017_score)<-names(recent_3years_score)
+names(year2016_score)<-names(recent_3years_score)
+names(year2015_score)<-names(recent_3years_score)
+
+past_3year_score<-rbind(year2017_score,year2016_score,year2015_score)
+
+Every_year_score<-rbind(recent_3years_score,past_3year_score)
+Every_year_score<-Every_year_score[order(Every_year_score$year),]
+```
+
+2015~2017년에 해당하는 정보들도 동일한 범주로 묶고, 두 dataframe을 하나로 묶어 2015년부터 2020년까지의 자료를 한 곳으로 모았다.
+
+```{r}
+ani2<-ggplot(Every_year_score, aes(Regional.indicator, Ladder.score, color = Regional.indicator))  + coord_flip() +
+  geom_point(alpha=0.7,show.legend = F) +
+  scale_y_log10() +
+  facet_wrap(~Regional.indicator)+labs(title = 'Year: {frame_time}', x = 'Region', y = 'Score') +
+  transition_time(as.numeric(year)) +
+  ease_aes('linear')
+animate(ani2, duration = 10, fps = 20, renderer = gifski_renderer())
+anim_save("output2.gif")
+```
+
+**<주의>: 애니메이션이 포함된 그래프를 그릴 때 시간이 조금 소요될 수 있음**
+
+앞에서 수행했던 것처럼 움직이는 bubble chart를 가공한 데이터를 이용하여 그려보았다. 이후 동일하게 output2라는 이름을 가진 gif 형태로 저장하는 코드를 작성하였다.
+
+분석 결과 최근 3년만 보았을때에 비해 조금 더 움직임이 잘 보였으며 국가마다 약간의 차이는 있을 수 있겠으나 C&E Europe, Com.wealth I.S의 경우 계속해서 오른쪽으로 이동, N.Am&ANZ의 경우는 계속해서 왼쪽으로 이동했고 나머지 지역들은 시간이 지나면서 왼쪽으로 이동하는 시기가 있다가 결과적으로는 오른쪽으로 이동하는 결과를 보였음을 확인할 수 있었다.
+
+즉 시간과 지역에 대해서 전체적인 관점으로로 보았을 때는 5년이라는 시간이 흐르면서 행복 지수가 증가하였다는 결과를 도출해낼 수 있었다.
+
+#### **<아홉번째 분석>**  
+
+bubble chart로 분석할 때는 전체적인 분포가 어떻게 변했는지는 파악 가능하나 구체적으로 어느정도의 수치로 변하였는지,
+가장 많이 또는 가장 적게 변한 지역이 어디인지까지는 한눈에 알아보기 어렵다.
+따라서 아홉번째 분석에서는 구체적인 편차를 그래프로 표시하여 비교할 것이다.
+
+```{r}
+tmp_mydata2$Check<-ifelse(tmp_mydata2$Country.name %in% tmp_mydata3$Country.name, 'yes','no')
+tmp_mydata2<-tmp_mydata2 %>% filter(tmp_mydata2$Check=='yes')
+tmp_mydata2<-arrange(tmp_mydata2,Country.name)
+
+tmp_mydata3$Check<-ifelse(tmp_mydata3$Country.name %in% tmp_mydata2$Country.name, 'yes','no')
+tmp_mydata3<-tmp_mydata3 %>% filter(tmp_mydata3$Check=='yes')
+tmp_mydata3<-arrange(tmp_mydata3,Country.name)
+
+Compare_2018_and_2019<-tmp_mydata2[,1:7]
+Compare_2018_and_2019<-Compare_2018_and_2019[,-(2:6)]
+
+Compare_2018_and_2019$sub.Ladder.score<-(tmp_mydata2$Ladder.score-tmp_mydata3$Ladder.score)
+Compare_2018_and_2019$sub.Social.support<-(tmp_mydata2$Social.support-tmp_mydata3$Social.support)
+Compare_2018_and_2019$sub.Freedom.to.make.life.choices<-(tmp_mydata2$Freedom.to.make.life.choices-tmp_mydata3$Freedom.to.make.life.choices)
+Compare_2018_and_2019$sub.Generosity<-(tmp_mydata2$Generosity-tmp_mydata3$Generosity)
+Compare_2018_and_2019$sub.Perceptions.of.corruption<-(tmp_mydata2$Perceptions.of.corruption-as.numeric(tmp_mydata3$Perceptions.of.corruption))
+```
+
+2018,2019년의 자료를 비교하기 위해 두개의 자료에 공통으로 포함된 국가들에 대한 정보만 남기고, 비교가 가능한 column들만 추출한 뒤
+2019년의 자료에서 2018년의 자료를 빼서 편차 자료를 새로 저장하였다.
+
+```{r}
+theme_set(theme_bw())
+
+Regional_comparison<-Compare_2018_and_2019 %>% group_by(Regional.indicator) %>% 
+  summarise(sub.Ladder.score.mean=mean(sub.Ladder.score), sub.Social.support.mean=mean(sub.Social.support), 
+            sub.Freedom.to.make.life.choices.mean=mean(sub.Freedom.to.make.life.choices), sub.Generosity.mean=mean(sub.Generosity), 
+            sub.Perceptions.of.corruption.mean=mean(sub.Perceptions.of.corruption))
+
+Regional_comparison$Ladder.type<-ifelse(Regional_comparison$sub.Ladder.score.mean<0,'negative deviation','positive deviation')
+Regional_comparison<-Regional_comparison[order(Regional_comparison$sub.Ladder.score.mean),]
+Regional_comparison$Regional.indicator<-factor(Regional_comparison$Regional.indicator,levels=Regional_comparison$Regional.indicator)
+```
+
+편차 자료를 만든 뒤 쉬운 비교를 위해 각 편차들의 평균을 기록한 자료를 이용하였다.
+
+```{r}
+g16<- ggplot(data=Regional_comparison, aes(x=Regional.indicator, y=sub.Ladder.score.mean,label=sub.Ladder.score.mean)) +xlab('Region') + ylab('Mean of score deviation')+
+  geom_bar(stat='identity', aes(fill=Ladder.type),width=.5) + geom_hline(yintercept = 0)+ 
+  scale_fill_manual(name="Deviation", values = c('positive deviation'='#00ba38','negative deviation'="#f8766d")) + 
+  labs(subtitle="Deviation of score between 2018 ~ 2019", title= "Diverging Bars") +
+  coord_flip() + guides(fill = guide_legend(reverse = TRUE))
+
+plot(g16)
+```
+
+가공한 편차 자료를 통해 2018년에서 2019년이 되었을 때 지역별 행복 지수의 편차가 어떻게 나타났는지를 편차 막대 그래프를 이용하여 표시하였다.
+초록색으로 표시된 지역이 양의 편차를 가지는 지역, 붉은색으로 표시된 지역이 음의 편차를 가지는 지역이다.
+
+2018년에서 2019년이 되면서 가장 큰 양의 편차를 가진 지역은 Central and Eastern Europe였고, 10개의 지역 중 6개의 지역이 양의 편차를 보였다.
+음의 편차를 보인 지역 중 가장 큰 음의 편차, 즉 가장 행복 지수가 많이 감소한 지역은 South Asia였다.
+
+여덟번째 분석에서 그렸던 움직이는 버블 차트에서 관측된 결과와 함께 분석해보면 2018~2020년까지의 변화 중 South Asia가 몇몇 국가에 있어 왼쪽으로 이동하는 모습이 보인 점이 편차 그래프를 통해서도 확인 되었고 양의 편차를 가진 지역이 더 많다는 점 또한 전 세계의 관점에서 보았을 때 행복 지수가 증가했다는 버블 차트를 이용한 해석 결과와 일치한다.
+
+#### **<열번째 분석>**  
+
+일곱번째 분석에서 1인당 GDP, 사회적 지원, 건강한 삶에 대한 기대감, 의사 결정을 할 수 있는 자유와 행복지수의 관계에 대해 분석해보았다.
+이제 남은 요소는 관대함과 부패 인식 지수인데, 앞에서 가공한 편차 자료를 바탕으로 행복 지수의 편차도 알아보았으니, 국민들의 역할이 영향을 미치는 관대함과 부패 인식 지수의 편차를 통해 두 요소 간의 관계를 파악해볼 것이다.
+```{r}
+theme_set(theme_bw())
+
+g17<-ggplot(Regional_comparison, aes(x=Regional.indicator, y=round(10*sub.Generosity.mean,4), label=round(10*sub.Generosity.mean,4))) + xlab('Region')+ylab('Mean of generosity deviation\n (10 times the value for ease of viewing) ')+
+  geom_point(stat='identity', fill="black", size=15)  +geom_segment(aes(y = 0, x = Regional.indicator, yend = round(10*sub.Generosity.mean,4), xend = Regional.indicator), color = "black") + geom_text(color="white", size=3) + labs(title="Diverging Lollipop Chart", subtitle="Deviation of generosity between 2018 ~ 2019") + ylim(-0.3, 0.3) + coord_flip()
+
+plot(g17)
+```
+
+Lollipop Chart를 이용해 2019년과 2018년의 Generosity의 편차를 표현해 보았고, 알아보기 쉽도록 10을 곱하여 Generosity 값을 표시하였다.
+
+아홉번째 분석에서 사용된 행복지수 편차 그래프와 비교하였을 때 양의 행복 지수 편차를 가졌던 6개의 지역 중 Western Europe만 generosity가 음의 편차를 가졌음이 확인되었다. 또한 행복 지수 편차는 4번째 였던 Commonwealth of Independent States가 가장 큰 양의 generosity 편차를 가짐을 알 수 있었다. 가장 작은 행복지수의 음의 편차를 기록했던 North America and ANZ가 가장 큰 generosity 음의 편차를 기록한 점도 인상적이다.
+
+```{r}
+theme_set(theme_bw())
+
+g18<-ggplot(Regional_comparison, aes(x=Regional.indicator, y=round(100*sub.Perceptions.of.corruption.mean,4), label=round(100*sub.Perceptions.of.corruption.mean,4))) + xlab('Region')+ylab('Mean of Perception of corruption deviation \n (100 times the value for ease of viewing)')+
+  geom_point(stat='identity', fill="black", size=15)  +geom_segment(aes(y = 0, x = Regional.indicator, yend = round(100*sub.Perceptions.of.corruption.mean,4), xend = Regional.indicator), color = "black") + geom_text(color="white", size=3) + labs(title="Diverging Lollipop Chart",subtitle="Deviation of perception of corruption between 2018 ~ 2019") + coord_flip()
+plot(g18)
+
+```
+
+마찬가지로 Lollipop Chart를 이용해 2019년과 2018년의 Perception of corruption의 편차를 표현해 보았고, 이번에는 알아보기 쉽도록 100을 곱하여 Perception of corruption 값을 표시하였다.
+
+전체적으로 부패 인식 지수에 있어 양의 편차보다 음의 편차를 가진 지역들이 많았고 행복지수에 있어 음의 편차를 보였던 지역들은 모두 부패 인식 지수에 있어서도 음의 편차를 보였음을 알 수 있었다. 가장 큰 양의 편차를 가진 Western Europe과 가장 큰 음의 편차를 가진 Middle East and North Africa 모두 가장 크거나 작은 행복 지수 편차를 보였던 지역은 아니었다.
+
+즉 관대함과 부패 인식 지수 두 요소는 1인당 GDP나 사회적 지원, 건강한 삶에 대한 기대감, 의사 결정을 할 수 있는 자유 만큼 행복 지수에
+직접적으로 비례하는 요소는 아니라고 볼 수 있다.
+
+#### **<분석 결과 정리>**
+
+이렇게 10가지의 분석을 통해 <u>행복 지수의 국가, 지역별 분포와 다양한 요소들과 행복지수와의 관계</u>에 대해 알아보았다.
+
+지금까지 데이터에 대한 분석을 진행하면서 
+
+2020년 상위 10개, 하위 10개국의 행복 지수 분포에 대한 막대 그래프
+
+2020년 지역별 평균 행복 지수에 대한 점 그래프
+
+2020년 북미와 호주 및 뉴질랜드(North America and ANZ), 서유럽(Western Europe)의 행복 지수 분포에 대한 평균이 표시된 두 개의 히스토그램
+
+2018~2020년 전 지역별 행복 지수 분포에 대한 버블 차트
+
+2018~2020년 전 세계의 행복 지수 분포에 대한 밀도 히스토그램
+
+2020년 1인당 GDP, 사회적 지원, 건강한 삶에 대한 기대감, 의사 결정을 할 수 있는 자유와 행복 지수의 관계에 대한 선 그래프
+
+2020년 관대함과 부패 인식 지수와 행복 지수와의 관계에 대한 점과 선이 모두 표시된 그래프(both)
+
+2018,2019년의 1인당 GDP, 사회적 지원, 건강한 삶에 대한 기대감, 의사 결정을 할 수 있는 자유와 행복 지수의 관계에 대한 산점도 그래프
+
+2018~2020년의 움직이는 버블 차트
+
+2015~2020년의 움직이는 버블 차트
+
+2018~2019년의 평균 행복 지수 편차에 대한 편차 막대(Diverging bars) 그래프
+
+2018~2019년의 평균 관대함 편차에 대한 편차 사탕 막대과자(Diverging lollipop Chart)그래프
+
+2018~2019년의 평균 부패 인식 지수 편차에 대한 편차 사탕 막대과자(Diverging lollipop Chart) 그래프
+
+등의 다양한 그래프를 그려보면서 **World Happiness Report up to 2020**에 대한 분석을 진행하였다.
+
+분석했던 내용들을 정리해보면 우선 2020년의 자료를 분석하면서 North America and ANZ, Western Europe, Latin America and Caribbean 순으로 높은 평균 행복 지수를 기록했으며 개별 국가별로는 Western Europe에 속한 국가들에서 높은 행복 지수를 가진 경우가 많았으나 낮은 행복 지수를 가진 국가도 포함되어 있기에 결과적으로 평균 행복지수의 분포가 Notrh America and ANZ에서 더 높게 나타난다는 것을 알 수 있었다.
+
+또한 대체적으로 2020년의 행복 지수 분포는 4점 후반~6점 초반 정도임이 파악되었고 2019년의 분포도 비슷했다. 오히려 2018년의 행복 지수 분포가 상대적으로 낮은 점수대의 범위를 가지는 것을 확인할 수 있었다.
+
+3월 20일에 World happiness report가 발표된다는 점을 고려할 때 아직 코로나 19의 영향이 완전히 2020년의 자료에 반영되어 있다고 보기는 조금 어렵기에 그러한 결과가 나왔다고 생각해볼 수 있다.
+
+1인당 GDP, 사회적 지원, 건강한 삶에 대한 기대감, 의사 결정을 할 수 있는 자유라는 네가지 요소는 2020년과 2019년, 2018년 모두 명백하게 행복 지수에 비례하는 요인임을 알 수 있었다. 이 결과를 통해 얻을 수 있는 메시지는, **국가가 국민의 행복 증대를 목적으로 한다면 해당 4가지 요인들을 개선하기 위해 노력해야 한다**는 점이다.
+
+2018년부터 2020년까지의 지역별 행복 지수 분포에 대한 내용도 움직이는 버블 차트나 편차 막대 그래프를 포함한 다양한 그래프로 확인해보았고, 
+국가별 차이는 있으나 전 세계적인 관점에서 보았을 때는 시간이 지남에 따라 결과적으로 전체적인 행복 지수가 증가했다는 해석을 할 수 있었다.
+
+또한 2020년의 자료를 바탕으로 관대함, 부패 인식 지수와 행복 지수의 관계에 대한 그래프도 그려보았으나 아주 명확한 비례 관계에 있지는 않다는 결론을 얻을 수 있었다.
+
+이 부분은 2018년과 2019년의 행복 지수 편차와 관대함 편차, 부패 인식 지수 편차를 통해 확신할 수 있었는데, 음의 행복 지수 편차를 가진 지역들이
+음의 부패 인식 지수 편차를 보였다는 점을 제외하면 가장 큰 행복 지수 편차를 가진 지역이 항상 가장 큰 관대함 편차를 가지는 것이 아닌 것과 같이
+두 요소와 행복 지수 간에는 아주 분명한 상관관계가 있지는 않다는 사실을 유도해 낼 수 있었다.
+
+즉 행복하다고 무조건 관대해지는 것은 아니며 부패에 대한 인식이 무조건적으로 높아지는 것은 아니었다. 이 부분에 대해서는 **국민들의 관심과 노력**이 필요할 것이다. **주변 문제에 관심을 가지고 부패에 대해 인식할 수 있으며 관대한 마음가짐을 가지려는 태도가 필요**해 보인다.
+
+이용한 dataset 자체가 아주 정형화 되어서 편하게 비교가 가능한 형태는 아니었지만, 이전에 학습했던 내용들을 충분히 활용하여 dataset에서 원하는 정보들을 추출하고 가공하여 비교를 할 수 있었다는 점에서 의미가 있었다. 오히려 비교하기 쉬운 정형화된 데이터가 아닌, 스스로 관심 있는 분야에 대한 분석과 비교였기에 더욱 집중하여 진행할 수 있었다. 
+
+움직이는 bubble chart를 이용하여 확인했듯 시간이 지나면서 행복 지수는 크지 않더라도 조금씩 높아지는 것을 확인할 수 있었다. 각 지역 사람들의 행복 지수가 시간이 지남에 따라 조금씩 높아진다는 것은 매우 긍정적인 변화이다. 앞으로 펼쳐질 2021년과 2022년, 그리고 그 뒤의 시기는 모든 지역, 국가의 사람들이 더욱 더 높은 행복 지수를 기록하길 바란다.
