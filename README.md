@@ -1,6 +1,17 @@
 # 데이터분석을 위한 프로그래밍언어
 
+**[A4 · Goodreads 수집 결과](goodreads/README.md)** · **[A5 · 세계행복보고서 R 코드](happiness.Rmd)** · [결측값 집계](goodreads/counts.csv)
+
+R로 수집한 도서 검색 결과에서 **책 소개가 빠진 비율**을 계산했다. 두 해의 세계행복보고서에 공통으로 실린 국가를 골라 **지역별 행복 점수 변화**를 비교했다.
+
+<p align="center">
+  <a href="goodreads/README.md"><img src="goodreads/figures/summary.png" alt="Goodreads 단일 검색 결과에서 책 소개가 있는 행과 없는 행" width="48%"></a>
+  <a href="figures/change.png"><img src="figures/change.png" alt="2018년과 2019년 보고서에 모두 실린 국가의 행복 점수 변화량" width="48%"></a>
+</p>
+
 **2020년 2학기 · 고려대학교 산업경영공학부 · 금강산 개인 과제 A4 · A5**
+
+<kbd>R</kbd> <kbd>rvest</kbd> <kbd>R Markdown</kbd> <kbd>Python</kbd>
 
 | 과제 | 분석 질문 | 결과 |
 | --- | --- | --- |
@@ -9,9 +20,9 @@
 
 ## A4. Goodreads 도서 검색
 
-[![해리 포터 검색 결과에서 책 소개가 있는 행과 빈 행의 비율](goodreads/figures/summary.png)](goodreads/README.md)
-
 [R 수집 코드](goodreads/goodreads.R) · [필드별 집계](goodreads/counts.csv) · [결측 및 중복 검산](goodreads/audit.py)
+
+도서별 상세 페이지에서 제목, 저자, 평점, 평점 수, 리뷰 수와 책 소개를 수집했다. 같은 제목을 쓰는 판본이 있을 수 있어 [결측값과 중복 행을 따로 집계했다](goodreads/README.md).
 
 ## A5. 세계행복보고서
 
@@ -26,7 +37,7 @@
 
 ### 지역별 행복 점수 변화량
 
-![2019년과 2018년의 국가별 행복 점수 차이를 지역별로 평균 낸 막대그래프. 중·동유럽에서 가장 크게 상승했고 남아시아에서 가장 크게 하락했다.](figures/change.png)
+[변화량 그래프 원본 열기](figures/change.png)
 
 **그림 1.** 국가별 변화량은 2019년 보고서 점수에서 2018년 보고서 점수를 뺀 값이다. 가로축의 0을 기준으로 오른쪽은 지역 평균 상승, 왼쪽은 하락을 뜻한다. [국가별 차이 계산](happiness.Rmd#L597)
 
